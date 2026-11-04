@@ -1,0 +1,285 @@
+/* NearNow — Ultra-Attractive Modern Styles */
+
+:root {
+  --primary: #6366f1;
+  --primary-glow: rgba(99, 102, 241, 0.35);
+  --bg-dark: #070a13;
+  --bg-surface: #0f172a;
+  --bg-card: rgba(18, 24, 40, 0.78);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-glow: rgba(99, 102, 241, 0.4);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-dark);
+  color: #f8fafc;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* Custom Sleek Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(11, 15, 25, 0.8);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.55);
+}
+
+/* Force dark dropdown menu background with crisp bold white text across all OS/browsers */
+select,
+select option {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+select option:checked,
+select option:hover {
+  background-color: #4f46e5 !important;
+  color: #ffffff !important;
+}
+
+/* Glassmorphism & Surface Utilities */
+.glass-nav {
+  background: rgba(11, 15, 25, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.glass-panel {
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-card {
+  background: rgba(17, 24, 39, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.4), transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.glass-card:hover {
+  background: rgba(24, 32, 54, 0.9);
+  border-color: rgba(129, 140, 248, 0.45);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.6), 0 0 20px rgba(99, 102, 241, 0.18);
+}
+
+.glass-card:hover::before {
+  opacity: 1;
+}
+
+.glass-card.active-card {
+  border-color: #818cf8;
+  background: rgba(30, 41, 79, 0.55);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.6), 0 16px 36px rgba(0, 0, 0, 0.6);
+}
+
+.glass-card.active-card::before {
+  opacity: 1;
+  background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899);
+}
+
+/* Category Accent Glows */
+.cat-glow-live_music { border-left: 3px solid #ec4899 !important; }
+.cat-glow-sports { border-left: 3px solid #10b981 !important; }
+.cat-glow-market { border-left: 3px solid #f59e0b !important; }
+.cat-glow-exhibition { border-left: 3px solid #8b5cf6 !important; }
+.cat-glow-college { border-left: 3px solid #3b82f6 !important; }
+.cat-glow-food { border-left: 3px solid #ef4444 !important; }
+.cat-glow-community { border-left: 3px solid #14b8a6 !important; }
+.cat-glow-other { border-left: 3px solid #6366f1 !important; }
+
+/* Live Radar Pulse Indicator */
+.live-pulse-dot {
+  position: relative;
+  display: inline-flex;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #10b981;
+}
+
+.live-pulse-dot::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: rgba(16, 185, 129, 0.5);
+  animation: radar-beacon 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes radar-beacon {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* User Location Marker with Animated Pulse */
+.user-location-marker {
+  position: relative;
+  width: 28px;
+  height: 28px;
+}
+
+.user-marker-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(circle, #60a5fa 30%, #2563eb 100%);
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 16px rgba(37, 99, 235, 1), 0 0 30px rgba(99, 102, 241, 0.6);
+  z-index: 2;
+}
+
+.user-marker-pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.4) 0%, rgba(99, 102, 241, 0) 70%);
+  animation: user-pulse-anim 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  z-index: 1;
+}
+
+@keyframes user-pulse-anim {
+  0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+}
+
+/* Map Event Pin Markers */
+.custom-event-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 15px rgba(0, 0, 0, 0.3);
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s;
+}
+
+.custom-event-pin:hover {
+  transform: rotate(-45deg) scale(1.25);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7), 0 0 25px rgba(99, 102, 241, 0.5);
+  z-index: 1000 !important;
+}
+
+.custom-event-pin-inner {
+  transform: rotate(45deg);
+  font-size: 20px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Category Pins Vibrant Gradients */
+.pin-live_music { background: linear-gradient(135deg, #f43f5e, #be185d); box-shadow: 0 8px 20px rgba(244, 63, 94, 0.45); }
+.pin-sports { background: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.45); }
+.pin-market { background: linear-gradient(135deg, #f59e0b, #b45309); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.45); }
+.pin-exhibition { background: linear-gradient(135deg, #a855f7, #6d28d9); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.45); }
+.pin-college { background: linear-gradient(135deg, #3b82f6, #1d4ed8); box-shadow: 0 8px 20px rgba(59, 130, 246, 0.45); }
+.pin-food { background: linear-gradient(135deg, #ff5722, #b91c1c); box-shadow: 0 8px 20px rgba(255, 87, 34, 0.45); }
+.pin-community { background: linear-gradient(135deg, #14b8a6, #0f766e); box-shadow: 0 8px 20px rgba(20, 184, 166, 0.45); }
+.pin-other { background: linear-gradient(135deg, #6366f1, #4338ca); box-shadow: 0 8px 20px rgba(99, 102, 241, 0.45); }
+
+/* Leaflet Container & Popup styling */
+.leaflet-container {
+  background-color: #070a13 !important;
+}
+
+.leaflet-popup-content-wrapper {
+  background: rgba(15, 23, 42, 0.96) !important;
+  backdrop-filter: blur(16px) !important;
+  color: #f8fafc !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.75), 0 0 25px rgba(99, 102, 241, 0.2) !important;
+  padding: 0px !important;
+}
+
+.leaflet-popup-tip {
+  background: rgba(15, 23, 42, 0.96) !important;
+}
+
+.leaflet-popup-content {
+  margin: 14px 16px !important;
+  line-height: 1.4 !important;
+}
+
+/* Interactive Pill Navigation for Radius & Categories */
+.pill-btn {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pill-btn:hover {
+  transform: translateY(-1px);
+}
+
+.pill-btn.active {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Animations */
+@keyframes slide-in-up {
+  from { transform: translateY(100%) scale(0.92); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.animate-slide-up {
+  animation: slide-in-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer-loading {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 25%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.03) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}

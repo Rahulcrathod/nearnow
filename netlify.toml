@@ -1,0 +1,23 @@
+# Netlify Configuration for NearNow
+
+[build]
+  # The directory containing the static web assets
+  publish = "static"
+
+# API Proxy / Rewrite Rule:
+# When you host your FastAPI backend on Render or Railway,
+# this rule proxies all /api/* calls so your frontend connects seamlessly with zero CORS issues!
+#
+# Replace the 'to' URL below with your actual deployed backend URL (e.g. on Render):
+#
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://nearnow-backend.onrender.com/api/:splat"
+#   status = 200
+#   force = true
+
+# Single Page App fallback
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
