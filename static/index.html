@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="/static/styles.css?v=3.0">
+  <link rel="stylesheet" href="/static/styles.css?v=5.0">
 </head>
 <body class="flex flex-col h-screen select-none font-['Plus_Jakarta_Sans',sans-serif] bg-[#070a13] text-slate-100">
 
@@ -82,6 +82,42 @@
         <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
         <span class="hidden xl:inline">GPS</span>
       </button>
+
+      <!-- Auth Area: Dedicated Split-Screen Sign In / Signed-In Profile Menu -->
+      <a href="/login" id="btn-open-auth" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-700/80 transition flex items-center space-x-1.5">
+        <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c1.657 0 3-1.343 3-3S13.657 5 12 5 9 6.343 9 8s1.343 3 3 3zm0 2c-2.761 0-5 2.015-5 4.5V19h10v-1.5c0-2.485-2.239-4.5-5-4.5z"></path></svg>
+        <span>Sign In</span>
+      </a>
+
+      <div id="user-menu-wrap" class="relative hidden">
+        <button id="btn-user-menu" class="pl-1.5 pr-3 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-indigo-500/40 text-xs font-semibold text-white flex items-center space-x-2 transition">
+          <span id="user-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-[11px] font-extrabold text-white">U</span>
+          <span id="user-display-label" class="max-w-[110px] truncate hidden sm:inline">User</span>
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        </button>
+
+        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-64 glass-panel rounded-2xl border border-slate-700/80 shadow-2xl p-2 z-[9998] text-xs">
+          <div class="px-3 py-2 border-b border-slate-800/80 mb-1">
+            <div class="flex items-center justify-between gap-2">
+              <p id="dd-user-name" class="font-bold text-white truncate">User</p>
+              <span id="dd-user-role" class="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">USER</span>
+            </div>
+            <p id="dd-user-email" class="text-[11px] text-slate-400 truncate mt-0.5">user@example.com</p>
+          </div>
+          <button id="btn-open-admin" class="hidden w-full text-left px-3 py-2 rounded-xl hover:bg-amber-950/50 text-amber-300 flex items-center space-x-2 transition">
+            <span>⚖️</span><span>Admin Moderation Panel</span>
+          </button>
+          <button id="btn-open-account" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center space-x-2 transition">
+            <span>🛡️</span><span>Account &amp; Active Sessions</span>
+          </button>
+          <button id="btn-logout" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center space-x-2 transition">
+            <span>🚪</span><span>Sign Out</span>
+          </button>
+          <button id="btn-logout-all" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-950/60 text-rose-300 flex items-center space-x-2 transition">
+            <span>🔒</span><span>Sign Out All Devices</span>
+          </button>
+        </div>
+      </div>
 
       <!-- Post Activity Button -->
       <button id="btn-open-create" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-500 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-600/35 transition hover:scale-[1.02] active:scale-[0.98] flex items-center space-x-2 border border-white/10">
@@ -317,10 +353,16 @@
           </button>
         </div>
 
-        <!-- Host Name -->
-        <div>
-          <label class="block text-slate-300 font-semibold mb-1">Your Name / Group Handle</label>
-          <input type="text" id="event-creator" placeholder="e.g. Bangalore Indie Collective / Coach Rohan" class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl px-3.5 py-2 focus:outline-none">
+        <!-- Host (Bound to Authenticated User) -->
+        <div class="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/60 flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <span class="text-emerald-400 text-sm">🛡️</span>
+            <div>
+              <p class="text-[10px] text-slate-400">Posting as verified account</p>
+              <p id="modal-posting-as" class="font-bold text-slate-100 text-xs">Signed-in User</p>
+            </div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">Authenticated</span>
         </div>
 
         <!-- Submit Button -->
@@ -333,9 +375,187 @@
     </div>
   </div>
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+  <!-- Modal: Authentication (Sign In / Create Account) -->
+  <div id="auth-modal" class="fixed inset-0 bg-black/85 backdrop-blur-lg z-[10000] flex items-center justify-center p-4 hidden">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 border border-slate-700/80 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+      <button id="btn-close-auth" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
 
-  <script src="/static/app.js?v=3.0"></script>
+      <div class="flex items-center space-x-3 mb-4">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-lg shadow-lg">🔐</div>
+        <div>
+          <h3 class="text-base font-bold text-white tracking-tight">NearNow Account</h3>
+          <p class="text-[11px] text-slate-400">Protected by scrypt hashing &amp; HttpOnly revocable sessions</p>
+        </div>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 mb-4 text-xs">
+        <button type="button" id="tab-login" class="auth-tab active py-2 rounded-lg font-bold bg-indigo-600 text-white transition">Sign In</button>
+        <button type="button" id="tab-register" class="auth-tab py-2 rounded-lg font-semibold text-slate-400 hover:text-white transition">Create Account</button>
+      </div>
+
+      <!-- Inline Auth Error -->
+      <div id="auth-error" class="hidden mb-3 px-3 py-2 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-xs font-medium"></div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="space-y-3.5 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Email Address</label>
+          <input type="email" id="login-email" required autocomplete="email" placeholder="you@example.com" class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Password</label>
+          <div class="relative">
+            <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter your password" class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl pl-3.5 pr-12 py-2.5 focus:outline-none focus:border-indigo-500">
+            <button type="button" class="toggle-pw absolute right-3 top-2.5 text-[11px] text-slate-400 hover:text-white font-semibold" data-target="login-password">Show</button>
+          </div>
+        </div>
+        <button type="submit" id="btn-login-submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold shadow-lg transition text-sm">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="space-y-3 text-xs hidden">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Display Name</label>
+          <input type="text" id="reg-name" required minlength="2" maxlength="60" autocomplete="name" placeholder="e.g. Rahul Rathod" class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Email Address</label>
+          <input type="email" id="reg-email" required autocomplete="email" placeholder="you@example.com" class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Strong Password</label>
+          <div class="relative">
+            <input type="password" id="reg-password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="Min 10 chars, upper, lower, digit, symbol" class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl pl-3.5 pr-12 py-2.5 focus:outline-none focus:border-indigo-500">
+            <button type="button" class="toggle-pw absolute right-3 top-2.5 text-[11px] text-slate-400 hover:text-white font-semibold" data-target="reg-password">Show</button>
+          </div>
+          <!-- Strength meter -->
+          <div class="mt-2 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="pw-strength-bar" class="h-full w-0 bg-rose-500 transition-all duration-200"></div>
+          </div>
+          <ul id="pw-checklist" class="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] text-slate-400">
+            <li data-rule="len">○ 10+ characters</li>
+            <li data-rule="upper">○ Uppercase (A-Z)</li>
+            <li data-rule="lower">○ Lowercase (a-z)</li>
+            <li data-rule="digit">○ Number (0-9)</li>
+            <li data-rule="sym">○ Special symbol</li>
+          </ul>
+        </div>
+        <button type="submit" id="btn-register-submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-bold shadow-lg transition text-sm">
+          Create Secure Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Account, Password & Active Sessions -->
+  <div id="account-modal" class="fixed inset-0 bg-black/85 backdrop-blur-lg z-[10000] flex items-center justify-center p-4 hidden">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-6 border border-slate-700/80 shadow-2xl relative max-h-[90vh] overflow-y-auto text-xs">
+      <button id="btn-close-account" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+
+      <div class="flex items-center space-x-3 mb-4">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-lg">🛡️</div>
+        <div>
+          <h3 class="text-base font-bold text-white">Account &amp; Security</h3>
+          <p class="text-[11px] text-slate-400">Manage active devices and rotate your password</p>
+        </div>
+      </div>
+
+      <!-- Active Sessions -->
+      <div class="mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="font-bold text-slate-200">Active Sessions</h4>
+          <button type="button" id="btn-modal-logout-all" class="text-[11px] font-semibold text-rose-400 hover:text-rose-300">Sign out all devices</button>
+        </div>
+        <div id="sessions-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
+      </div>
+
+      <!-- Change Password Form -->
+      <form id="change-pw-form" class="pt-4 border-t border-slate-800 space-y-3">
+        <h4 class="font-bold text-slate-200">Change Password</h4>
+        <div id="cpw-error" class="hidden px-3 py-2 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-[11px]"></div>
+        <input type="password" id="cpw-current" required placeholder="Current password" autocomplete="current-password" class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl px-3.5 py-2 focus:outline-none focus:border-indigo-500">
+        <input type="password" id="cpw-new" required minlength="10" maxlength="128" placeholder="New strong password (10+ chars, Aa1!)" autocomplete="new-password" class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl px-3.5 py-2 focus:outline-none focus:border-indigo-500">
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">Update Password &amp; Revoke Other Devices</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Report Fake / Suspicious Activity -->
+  <div id="report-modal" class="fixed inset-0 bg-black/85 backdrop-blur-lg z-[10000] flex items-center justify-center p-4 hidden">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 border border-rose-500/30 shadow-2xl relative text-xs">
+      <button id="btn-close-report" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+
+      <div class="flex items-center space-x-3 mb-4">
+        <div class="w-10 h-10 rounded-2xl bg-rose-600/20 border border-rose-500/40 flex items-center justify-center text-lg">🚩</div>
+        <div>
+          <h3 class="text-base font-bold text-white">Report Suspicious Activity</h3>
+          <p id="report-event-label" class="text-[11px] text-slate-400 truncate max-w-[280px]">Help keep Bengaluru events real</p>
+        </div>
+      </div>
+
+      <form id="report-form" class="space-y-3.5">
+        <input type="hidden" id="report-event-id" value="">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Reason *</label>
+          <select id="report-reason" required class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-rose-500">
+            <option value="fake_event">Fake / not happening here</option>
+            <option value="wrong_location">Wrong pin or misleading landmark</option>
+            <option value="spam_scam">Spam, ad, or scam link</option>
+            <option value="already_ended">Already ended / cancelled</option>
+            <option value="other">Other issue</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Details (Optional)</label>
+          <textarea id="report-details" rows="2" maxlength="300" placeholder="What did you observe at the spot?" class="w-full bg-slate-800/90 text-slate-100 border border-slate-700 rounded-xl px-3.5 py-2 focus:outline-none focus:border-rose-500 resize-none"></textarea>
+        </div>
+        <p class="text-[10.5px] text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl p-2.5">
+          Activities flagged by <strong>3 distinct members</strong> are automatically hidden pending admin review.
+        </p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition text-sm">
+          Submit Report
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Admin Moderation & Host Verification -->
+  <div id="admin-modal" class="fixed inset-0 bg-black/85 backdrop-blur-lg z-[10000] flex items-center justify-center p-4 hidden">
+    <div class="glass-panel w-full max-w-2xl rounded-3xl p-6 border border-amber-500/30 shadow-2xl relative max-h-[90vh] flex flex-col text-xs">
+      <button id="btn-close-admin" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+
+      <div class="flex items-center space-x-3 mb-4">
+        <div class="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">⚖️</div>
+        <div>
+          <h3 class="text-base font-bold text-white">Admin Moderation Panel</h3>
+          <p class="text-[11px] text-slate-400">Review flagged/hidden events and grant Verified Host badges</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 mb-4">
+        <button type="button" id="admin-tab-flagged" class="py-2 rounded-lg font-bold bg-amber-600 text-white transition">Flagged Events</button>
+        <button type="button" id="admin-tab-users" class="py-2 rounded-lg font-semibold text-slate-400 hover:text-white transition">Users &amp; Verification</button>
+      </div>
+
+      <div id="admin-flagged-view" class="overflow-y-auto space-y-2.5 flex-1 pr-1"></div>
+      <div id="admin-users-view" class="hidden overflow-y-auto space-y-2 flex-1 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-[10001] flex flex-col space-y-2 pointer-events-none"></div>
+
+  <script src="/static/app.js?v=5.0"></script>
 </body>
 </html>

@@ -17,8 +17,30 @@
     events: [],
     markers: new Map(),
     modalCoords: { lat: 12.9784, lng: 77.6408 },
-    goingEventIds: new Set(JSON.parse(localStorage.getItem('nearnow_attending') || '[]'))
+    currentUser: null,
+    csrfToken: null,
+    pendingAction: null
   };
+
+  // Cookie reader for double-submit CSRF token
+  function getCookie(name) {
+    const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+
+  // Authenticated fetch wrapper (attaches credentials + CSRF header on unsafe methods)
+  async function apiFetch(url, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const headers = Object.assign({}, options.headers || {});
+    if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+      const csrf = state.csrfToken || getCookie('nearnow_csrf');
+      if (csrf) headers['X-CSRF-Token'] = csrf;
+    }
+    return fetch(url, Object.assign({}, options, {
+      credentials: 'same-origin',
+      headers
+    }));
+  }
 
   const BANGALORE_HUBS = {
     indiranagar: { lat: 12.9784, lng: 77.6408, name: 'Indiranagar (100ft / 12th Main)' },
@@ -66,6 +88,70 @@
   const btnUseCurrentCoords = document.getElementById('btn-use-current-coords');
   const categoryChipsContainer = document.getElementById('category-chips');
   const radiusPillsContainer = document.getElementById('radius-pills-container');
+
+  // Auth DOM References
+  const btnOpenAuth = document.getElementById('btn-open-auth');
+  const userMenuWrap = document.getElementById('user-menu-wrap');
+  const btnUserMenu = document.getElementById('btn-user-menu');
+  const userDropdown = document.getElementById('user-dropdown');
+  const userAvatar = document.getElementById('user-avatar');
+  const userDisplayLabel = document.getElementById('user-display-label');
+  const ddUserName = document.getElementById('dd-user-name');
+  const ddUserEmail = document.getElementById('dd-user-email');
+  const ddUserRole = document.getElementById('dd-user-role');
+  const btnOpenAccount = document.getElementById('btn-open-account');
+  const btnOpenAdmin = document.getElementById('btn-open-admin');
+  const btnLogout = document.getElementById('btn-logout');
+  const btnLogoutAll = document.getElementById('btn-logout-all');
+  const modalPostingAs = document.getElementById('modal-posting-as');
+
+  const authModal = document.getElementById('auth-modal');
+  const btnCloseAuth = document.getElementById('btn-close-auth');
+  const tabLogin = document.getElementById('tab-login');
+  const tabRegister = document.getElementById('tab-register');
+  const authError = document.getElementById('auth-error');
+  const loginForm = document.getElementById('login-form');
+  const registerForm = document.getElementById('register-form');
+  const regPassword = document.getElementById('reg-password');
+  const pwStrengthBar = document.getElementById('pw-strength-bar');
+  const pwChecklist = document.getElementById('pw-checklist');
+
+  const accountModal = document.getElementById('account-modal');
+  const btnCloseAccount = document.getElementById('btn-close-account');
+  const sessionsList = document.getElementById('sessions-list');
+  const btnModalLogoutAll = document.getElementById('btn-modal-logout-all');
+  const changePwForm = document.getElementById('change-pw-form');
+  const cpwError = document.getElementById('cpw-error');
+
+  // Trust / Report / Admin DOM References
+  const reportModal = document.getElementById('report-modal');
+  const btnCloseReport = document.getElementById('btn-close-report');
+  const reportForm = document.getElementById('report-form');
+  const reportEventId = document.getElementById('report-event-id');
+  const reportEventLabel = document.getElementById('report-event-label');
+  const reportReason = document.getElementById('report-reason');
+  const reportDetails = document.getElementById('report-details');
+
+  const adminModal = document.getElementById('admin-modal');
+  const btnCloseAdmin = document.getElementById('btn-close-admin');
+  const adminTabFlagged = document.getElementById('admin-tab-flagged');
+  const adminTabUsers = document.getElementById('admin-tab-users');
+  const adminFlaggedView = document.getElementById('admin-flagged-view');
+  const adminUsersView = document.getElementById('admin-users-view');
+
+  function renderTrustBadge(evt) {
+    const st = evt.trust_status || (evt.is_demo ? 'demo' : 'community');
+    const icons = {
+      demo: '🧪',
+      verified_live: '✅',
+      verified_host: '🛡️',
+      flagged: '⚠️',
+      hidden: '🚫',
+      community: '👥',
+    };
+    const label = evt.trust_label || (evt.is_demo ? 'Sample Demo' : 'Community Post');
+    return `<span class="trust-pill trust-${escapeHtml(st)}">${icons[st] || '👥'} ${escapeHtml(label)}</span>`;
+  }
 
   // Initialize Map
   function initMap() {
@@ -219,7 +305,7 @@
         params.append('search', state.searchQuery.trim());
       }
 
-      const res = await fetch(`${API_BASE}/api/events?${params.toString()}`);
+      const res = await apiFetch(`${API_BASE}/api/events?${params.toString()}`);
       if (!res.ok) throw new Error('Failed to fetch events');
 
       const data = await res.json();
@@ -271,7 +357,7 @@
 
       const marker = L.marker([evt.latitude, evt.longitude], { icon: customIcon });
 
-      const isGoing = state.goingEventIds.has(evt.id);
+      const isGoing = Boolean(evt.is_user_going);
       const popupHtml = `
         <div class="space-y-2 p-1 min-w-[220px]">
           <div class="flex items-center justify-between gap-2">
@@ -280,6 +366,8 @@
             </span>
             <span class="text-[11px] text-indigo-300 font-bold">📍 ${evt.distance_km} km away</span>
           </div>
+
+          <div>${renderTrustBadge(evt)}</div>
 
           <h4 class="font-bold text-sm text-white leading-snug">${evt.emoji || '📍'} ${escapeHtml(evt.title)}</h4>
           <p class="text-xs text-slate-300 flex items-center space-x-1">
@@ -334,18 +422,23 @@
             Try expanding your radius (e.g., 5 km or 10 km) or tap "+ Post Pop-up" to host something right here!
           </p>
           <button id="btn-seed-area" class="mt-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs rounded-xl shadow-lg transition">
-            ✨ Seed Pop-ups for ${escapeHtml(state.areaName)}
+            ${state.currentUser?.role === 'admin' ? `✨ Seed Pop-ups for ${escapeHtml(state.areaName)}` : '📢 Post the First Pop-up'}
           </button>
         </div>
       `;
       document.getElementById('btn-seed-area')?.addEventListener('click', () => {
-        seedActivitiesAroundCurrent();
+        if (state.currentUser?.role === 'admin') {
+          seedActivitiesAroundCurrent();
+        } else {
+          openCreateModalGuarded();
+        }
       });
       return;
     }
 
     eventsFeedContainer.innerHTML = state.events.map((evt) => {
-      const isGoing = state.goingEventIds.has(evt.id);
+      const isGoing = Boolean(evt.is_user_going);
+      const isOwner = Boolean(evt.is_owner);
       const catClass = `cat-glow-${evt.category || 'other'}`;
       const catInfo = CATEGORY_MAP[evt.category] || CATEGORY_MAP.other;
 
@@ -367,6 +460,10 @@
 
           <!-- Activity Title & Venue -->
           <div class="space-y-1 mb-2">
+            <div class="flex items-center justify-between gap-2">
+              ${renderTrustBadge(evt)}
+              ${!evt.is_demo && evt.checkin_count > 0 ? `<span class="text-[10px] text-emerald-400 font-semibold">✓ ${evt.checkin_count} on-site</span>` : ''}
+            </div>
             <h3 class="font-bold text-sm sm:text-base text-white tracking-tight group-hover:text-indigo-300 transition flex items-start space-x-2">
               <span class="text-lg shrink-0">${evt.emoji || catInfo.emoji}</span>
               <span class="leading-snug">${escapeHtml(evt.title)}</span>
@@ -388,9 +485,12 @@
               <span class="truncate text-slate-400">By ${escapeHtml(evt.creator_name || 'Local')}</span>
             </div>
 
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center space-x-1.5">
+              ${!evt.is_demo ? `<button class="btn-checkin px-2 py-1 rounded-lg text-[10.5px] font-semibold transition border ${evt.user_checked_in ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 hover:bg-emerald-900/50 text-slate-300 hover:text-emerald-200 border-slate-700/70'}" data-id="${evt.id}" title="Confirm on-site via GPS (≤300m)">${evt.user_checked_in ? '✓ Here' : "📍 I'm Here"}</button>` : ''}
+              ${!evt.is_demo && !isOwner ? `<button class="btn-report-event px-2 py-1 rounded-lg text-[10.5px] font-semibold transition border ${evt.user_reported ? 'bg-amber-900/40 text-amber-300 border-amber-500/40' : 'bg-slate-800 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 border-slate-700/70'}" data-id="${evt.id}" data-title="${escapeHtml(evt.title)}" title="Report fake or suspicious activity">🚩</button>` : ''}
+              ${isOwner ? `<button class="btn-delete-event px-2 py-1 rounded-lg text-[11px] font-semibold text-rose-300 hover:text-white bg-rose-950/50 hover:bg-rose-700/70 border border-rose-500/30 transition" data-id="${evt.id}" title="Delete your activity">🗑</button>` : ''}
               <button class="btn-focus-map px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 transition" data-id="${evt.id}" title="Focus on map">
-                🗺️ Map
+                🗺️
               </button>
               <button class="btn-attend px-3 py-1 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 ${
                 isGoing
@@ -411,7 +511,7 @@
       const evtId = card.getAttribute('data-event-id');
 
       card.addEventListener('click', (e) => {
-        if (e.target.closest('.btn-attend')) return;
+        if (e.target.closest('.btn-attend') || e.target.closest('.btn-delete-event') || e.target.closest('.btn-checkin') || e.target.closest('.btn-report-event')) return;
         focusEventOnMap(evtId);
       });
 
@@ -419,6 +519,24 @@
       btnMap?.addEventListener('click', (e) => {
         e.stopPropagation();
         focusEventOnMap(evtId);
+      });
+
+      const btnCheckin = card.querySelector('.btn-checkin');
+      btnCheckin?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleCheckin(evtId);
+      });
+
+      const btnReport = card.querySelector('.btn-report-event');
+      btnReport?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openReportModal(evtId, btnReport.getAttribute('data-title') || 'Activity');
+      });
+
+      const btnDel = card.querySelector('.btn-delete-event');
+      btnDel?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleDeleteEvent(evtId);
       });
 
       const btnAttend = card.querySelector('.btn-attend');
@@ -450,48 +568,387 @@
     }
   }
 
-  // Handle RSVP
+  // Handle Server-Backed RSVP Toggle (Requires Auth)
   async function handleAttend(evtId) {
-    if (state.goingEventIds.has(evtId)) {
-      showToast("You're already marked as attending!", 'info');
+    if (!state.currentUser) {
+      state.pendingAction = () => handleAttend(evtId);
+      openAuthModal('login', 'Sign in to RSVP and reserve your spot.');
       return;
     }
 
+    const evt = state.events.find((e) => e.id === evtId);
+    const alreadyGoing = Boolean(evt?.is_user_going);
+    const method = alreadyGoing ? 'DELETE' : 'POST';
+
     try {
-      const res = await fetch(`${API_BASE}/api/events/${evtId}/attend`, { method: 'POST' });
-      if (!res.ok) throw new Error('RSVP failed');
-
+      const res = await apiFetch(`${API_BASE}/api/events/${evtId}/attend`, { method });
+      if (res.status === 401) {
+        setAuthState(null, null);
+        state.pendingAction = () => handleAttend(evtId);
+        openAuthModal('login', 'Your session expired. Please sign in again.');
+        return;
+      }
       const data = await res.json();
-      state.goingEventIds.add(evtId);
-      localStorage.setItem('nearnow_attending', JSON.stringify(Array.from(state.goingEventIds)));
+      if (!res.ok) throw new Error(data.detail || 'RSVP failed');
 
-      const evt = state.events.find((e) => e.id === evtId);
       if (evt) {
         evt.attendees = data.attendees;
+        evt.is_user_going = data.is_user_going;
       }
-
-      showToast(`🎉 You're in! ${data.attendees} people attending.`, 'success');
+      showToast(data.is_user_going ? `🎉 You're in! ${data.attendees} attending.` : `RSVP removed. ${data.attendees} attending.`, 'success');
       updateUI();
     } catch (err) {
-      showToast('Could not register attendance', 'warning');
+      showToast(err.message || 'Could not update attendance', 'warning');
     }
   }
 
-  // Seed sample activities
+  // Delete Own Event (or Admin)
+  async function handleDeleteEvent(evtId) {
+    if (!confirm('Delete this activity permanently?')) return;
+    try {
+      const res = await apiFetch(`${API_BASE}/api/events/${evtId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Delete failed');
+      showToast('🗑 Activity deleted.', 'info');
+      fetchEvents();
+    } catch (err) {
+      showToast(err.message || 'Could not delete activity', 'warning');
+    }
+  }
+
+  // GPS On-Site Check-in (must be within 300 m of event pin)
+  function handleCheckin(evtId) {
+    if (!state.currentUser) {
+      window.location.replace('/login?reason=rsvp');
+      return;
+    }
+    if (!navigator.geolocation) {
+      showToast('GPS is not supported by your browser.', 'warning');
+      return;
+    }
+    showToast('📡 Verifying your GPS distance to this activity...', 'info');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await apiFetch(`${API_BASE}/api/events/${evtId}/checkin`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ latitude: pos.coords.latitude, longitude: pos.coords.longitude })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.detail || 'Check-in failed.', 'warning');
+            return;
+          }
+          showToast(`✅ ${data.message}`, 'success');
+          fetchEvents();
+        } catch (_) {
+          showToast('Network error during check-in.', 'warning');
+        }
+      },
+      () => {
+        showToast('Enable location access to verify you are physically at the event.', 'warning');
+      },
+      { timeout: 8000, enableHighAccuracy: true }
+    );
+  }
+
+  // Report Fake / Suspicious Activity
+  function openReportModal(evtId, title) {
+    if (reportEventId) reportEventId.value = evtId;
+    if (reportEventLabel) reportEventLabel.textContent = title;
+    if (reportDetails) reportDetails.value = '';
+    if (reportReason) reportReason.value = 'fake_event';
+    reportModal?.classList.remove('hidden');
+  }
+
+  // Admin Moderation Panel Loader
+  async function loadAdminModeration() {
+    if (!adminFlaggedView || !adminUsersView) return;
+    adminFlaggedView.innerHTML = '<p class="text-slate-400">Loading flagged reports...</p>';
+    adminUsersView.innerHTML = '<p class="text-slate-400">Loading users...</p>';
+    try {
+      const res = await apiFetch(`${API_BASE}/api/admin/moderation`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Failed to load moderation panel');
+
+      if (!data.flagged_events.length) {
+        adminFlaggedView.innerHTML = '<div class="p-6 text-center text-slate-400 bg-slate-900/50 rounded-2xl border border-slate-800">All clear — no flagged or hidden activities right now.</div>';
+      } else {
+        adminFlaggedView.innerHTML = data.flagged_events.map(ev => `
+          <div class="bg-slate-900/80 border ${ev.is_hidden ? 'border-rose-500/40' : 'border-amber-500/35'} rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center space-x-2">
+                  <span class="font-bold text-white truncate">${escapeHtml(ev.title)}</span>
+                  <span class="trust-pill ${ev.is_hidden ? 'trust-hidden' : 'trust-flagged'}">${ev.is_hidden ? 'HIDDEN' : 'FLAGGED'} · ${ev.report_count} report(s)</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(ev.location_name)} · By ${escapeHtml(ev.creator_name || 'Unknown')}</p>
+              </div>
+              <div class="flex items-center space-x-1.5 shrink-0">
+                <button type="button" class="btn-adm-restore px-2.5 py-1 rounded-lg bg-emerald-700/70 hover:bg-emerald-600 text-white font-bold text-[10.5px]" data-id="${escapeHtml(ev.id)}">Restore</button>
+                <button type="button" class="btn-adm-delete px-2.5 py-1 rounded-lg bg-rose-700/70 hover:bg-rose-600 text-white font-bold text-[10.5px]" data-id="${escapeHtml(ev.id)}">Delete</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${(ev.reports || []).map(r => `<span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(r.reason)}${r.details ? ': ' + escapeHtml(r.details) : ''}</span>`).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        adminFlaggedView.querySelectorAll('.btn-adm-restore').forEach(b => {
+          b.addEventListener('click', async () => {
+            const id = b.getAttribute('data-id');
+            const r = await apiFetch(`${API_BASE}/api/admin/events/${id}/restore`, { method: 'POST' });
+            if (r.ok) { showToast('Activity restored & reports cleared.', 'success'); loadAdminModeration(); fetchEvents(); }
+          });
+        });
+        adminFlaggedView.querySelectorAll('.btn-adm-delete').forEach(b => {
+          b.addEventListener('click', async () => {
+            if (!confirm('Permanently delete this flagged activity?')) return;
+            const id = b.getAttribute('data-id');
+            const r = await apiFetch(`${API_BASE}/api/events/${id}`, { method: 'DELETE' });
+            if (r.ok) { showToast('Fake activity removed.', 'info'); loadAdminModeration(); fetchEvents(); }
+          });
+        });
+      }
+
+      adminUsersView.innerHTML = data.users.map(u => `
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center space-x-1.5">
+              <span class="font-bold text-white truncate">${escapeHtml(u.display_name)}</span>
+              ${u.role === 'admin' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">ADMIN</span>' : ''}
+              ${u.is_verified ? '<span class="trust-pill trust-verified_host">🛡️ Verified Host</span>' : ''}
+            </div>
+            <p class="text-[10.5px] text-slate-400 truncate">${escapeHtml(u.email)} · ${u.events_created} posts · ${u.reports_received} flags</p>
+          </div>
+          <button type="button" class="btn-adm-verify px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition shrink-0 ${u.is_verified ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-cyan-600 hover:bg-cyan-500 text-white'}" data-uid="${escapeHtml(u.id)}">
+            ${u.is_verified ? 'Revoke' : 'Verify Host'}
+          </button>
+        </div>
+      `).join('');
+
+      adminUsersView.querySelectorAll('.btn-adm-verify').forEach(b => {
+        b.addEventListener('click', async () => {
+          const uid = b.getAttribute('data-uid');
+          const r = await apiFetch(`${API_BASE}/api/admin/users/${uid}/verify`, { method: 'POST' });
+          const d = await r.json();
+          if (r.ok) { showToast(d.message, 'success'); loadAdminModeration(); fetchEvents(); }
+        });
+      });
+    } catch (err) {
+      adminFlaggedView.innerHTML = `<p class="text-rose-400">${escapeHtml(err.message)}</p>`;
+    }
+  }
+
+  // Seed sample activities (Admin only)
   async function seedActivitiesAroundCurrent() {
     try {
       showToast(`✨ Seeding activities for ${state.areaName}...`, 'info');
-      const res = await fetch(`${API_BASE}/api/events/seed`, {
+      const res = await apiFetch(`${API_BASE}/api/events/seed`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ latitude: state.userLat, longitude: state.userLng, count: 6 })
       });
       const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Failed to seed');
       showToast(`🎉 ${data.message}`, 'success');
       fetchEvents();
     } catch (err) {
-      showToast('Failed to seed activities', 'warning');
+      showToast(err.message || 'Failed to seed activities', 'warning');
     }
+  }
+
+  // =====================================================================
+  // AUTHENTICATION & SESSION UI CONTROLLER
+  // =====================================================================
+
+  function setAuthState(user, csrfToken) {
+    state.currentUser = user || null;
+    if (csrfToken !== undefined) state.csrfToken = csrfToken || null;
+
+    if (user) {
+      btnOpenAuth?.classList.add('hidden');
+      userMenuWrap?.classList.remove('hidden');
+      const initials = (user.display_name || user.email || 'U')
+        .split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      if (userAvatar) userAvatar.textContent = initials;
+      if (userDisplayLabel) userDisplayLabel.textContent = user.display_name;
+      if (ddUserName) ddUserName.textContent = user.display_name;
+      if (ddUserEmail) ddUserEmail.textContent = user.email;
+      if (ddUserRole) {
+        ddUserRole.textContent = (user.role || 'user').toUpperCase();
+        ddUserRole.className = user.role === 'admin'
+          ? 'text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+      }
+      if (modalPostingAs) modalPostingAs.textContent = `${user.display_name} (${user.email})`;
+      if (btnOpenAdmin) btnOpenAdmin.classList.toggle('hidden', user.role !== 'admin');
+    } else {
+      btnOpenAuth?.classList.remove('hidden');
+      userMenuWrap?.classList.add('hidden');
+      userDropdown?.classList.add('hidden');
+      btnOpenAdmin?.classList.add('hidden');
+    }
+  }
+
+  async function restoreSession() {
+    try {
+      const res = await apiFetch(`${API_BASE}/api/auth/me`);
+      if (res.ok) {
+        const data = await res.json();
+        setAuthState(data.user, data.csrf_token);
+        fetchEvents();
+        // Auto-open Admin Moderation Panel when redirected from Admin login tab
+        if (new URLSearchParams(window.location.search).get('admin') === '1' && data.user?.role === 'admin') {
+          adminModal?.classList.remove('hidden');
+          loadAdminModeration();
+        }
+      } else {
+        setAuthState(null, null);
+        // Protect main map page: redirect unauthenticated visitors back to login
+        window.location.replace('/');
+      }
+    } catch (_) {
+      setAuthState(null, null);
+    }
+  }
+
+  function showAuthError(msg) {
+    if (!authError) return;
+    if (!msg) {
+      authError.classList.add('hidden');
+      authError.textContent = '';
+      return;
+    }
+    authError.textContent = msg;
+    authError.classList.remove('hidden');
+  }
+
+  function switchAuthTab(mode) {
+    showAuthError('');
+    if (mode === 'register') {
+      tabRegister?.classList.add('bg-indigo-600', 'text-white', 'font-bold');
+      tabRegister?.classList.remove('text-slate-400', 'font-semibold');
+      tabLogin?.classList.remove('bg-indigo-600', 'text-white', 'font-bold');
+      tabLogin?.classList.add('text-slate-400', 'font-semibold');
+      loginForm?.classList.add('hidden');
+      registerForm?.classList.remove('hidden');
+    } else {
+      tabLogin?.classList.add('bg-indigo-600', 'text-white', 'font-bold');
+      tabLogin?.classList.remove('text-slate-400', 'font-semibold');
+      tabRegister?.classList.remove('bg-indigo-600', 'text-white', 'font-bold');
+      tabRegister?.classList.add('text-slate-400', 'font-semibold');
+      registerForm?.classList.add('hidden');
+      loginForm?.classList.remove('hidden');
+    }
+  }
+
+  function openAuthModal(mode = 'login', notice = '') {
+    switchAuthTab(mode);
+    if (notice) showAuthError(notice);
+    authModal?.classList.remove('hidden');
+  }
+
+  function closeAuthModal() {
+    authModal?.classList.add('hidden');
+    showAuthError('');
+  }
+
+  function openCreateModalGuarded() {
+    if (!state.currentUser) {
+      state.pendingAction = () => openCreateModalGuarded();
+      openAuthModal('login', 'Sign in to publish a live pop-up activity.');
+      return;
+    }
+    state.modalCoords = { lat: state.userLat, lng: state.userLng };
+    if (modalCoordsLabel) modalCoordsLabel.textContent = `Lat: ${state.userLat.toFixed(4)}, Lng: ${state.userLng.toFixed(4)}`;
+    if (modalPostingAs) modalPostingAs.textContent = `${state.currentUser.display_name} (${state.currentUser.email})`;
+    createModal?.classList.remove('hidden');
+  }
+
+  function updatePasswordMeter(pw) {
+    const checks = {
+      len: pw.length >= 10,
+      upper: /[A-Z]/.test(pw),
+      lower: /[a-z]/.test(pw),
+      digit: /\d/.test(pw),
+      sym: /[^A-Za-z0-9\s]/.test(pw),
+    };
+    let score = 0;
+    Object.entries(checks).forEach(([k, ok]) => {
+      if (ok) score++;
+      const li = pwChecklist?.querySelector(`[data-rule="${k}"]`);
+      if (li) {
+        li.classList.toggle('ok', ok);
+        li.textContent = `${ok ? '✓' : '○'} ${li.textContent.slice(2)}`;
+      }
+    });
+    if (pwStrengthBar) {
+      const pct = (score / 5) * 100;
+      pwStrengthBar.style.width = `${pct}%`;
+      pwStrengthBar.className = `h-full transition-all duration-200 ${
+        score <= 2 ? 'bg-rose-500' : score <= 4 ? 'bg-amber-400' : 'bg-emerald-400'
+      }`;
+    }
+  }
+
+  async function loadSessionsModal() {
+    if (!sessionsList) return;
+    sessionsList.innerHTML = '<p class="text-slate-400 text-[11px]">Loading active sessions...</p>';
+    try {
+      const res = await apiFetch(`${API_BASE}/api/auth/sessions`);
+      if (!res.ok) throw new Error('Could not load sessions');
+      const sessions = await res.json();
+      if (!sessions.length) {
+        sessionsList.innerHTML = '<p class="text-slate-400 text-[11px]">No active sessions found.</p>';
+        return;
+      }
+      sessionsList.innerHTML = sessions.map(s => `
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center space-x-1.5">
+              <span class="font-semibold text-slate-100 truncate">${escapeHtml((s.user_agent || 'Browser').slice(0, 46))}</span>
+              ${s.is_current ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">CURRENT</span>' : ''}
+            </div>
+            <p class="text-[10px] text-slate-400 font-mono mt-0.5">IP: ${escapeHtml(s.ip_address || 'unknown')} • Seen: ${escapeHtml((s.last_seen_at || '').slice(0, 16).replace('T', ' '))}</p>
+          </div>
+          <button type="button" class="btn-revoke-session px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-950/60 hover:bg-rose-700/70 text-rose-300 hover:text-white border border-rose-500/30 transition shrink-0" data-sid="${escapeHtml(s.id)}">
+            Revoke
+          </button>
+        </div>
+      `).join('');
+
+      sessionsList.querySelectorAll('.btn-revoke-session').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const sid = btn.getAttribute('data-sid');
+          const r = await apiFetch(`${API_BASE}/api/auth/sessions/${sid}`, { method: 'DELETE' });
+          if (r.ok) {
+            showToast('Session revoked.', 'info');
+            const wasCurrent = sessions.find(x => x.id === sid)?.is_current;
+            if (wasCurrent) {
+              setAuthState(null, null);
+              window.location.replace('/');
+            } else {
+              loadSessionsModal();
+            }
+          }
+        });
+      });
+    } catch (err) {
+      sessionsList.innerHTML = `<p class="text-rose-400 text-[11px]">${escapeHtml(err.message)}</p>`;
+    }
+  }
+
+  async function doLogout(allDevices = false) {
+    try {
+      const endpoint = allDevices ? '/api/auth/logout-all' : '/api/auth/logout';
+      await apiFetch(`${API_BASE}${endpoint}`, { method: 'POST' });
+    } catch (_) { /* still clear local UI state */ }
+    setAuthState(null, null);
+    accountModal?.classList.add('hidden');
+    window.location.replace('/');
   }
 
   // Badge CSS Helper
@@ -594,14 +1051,198 @@
       });
     }
 
-    // Modal
+    // Modal (Auth Guarded)
     if (btnOpenCreate) {
-      btnOpenCreate.addEventListener('click', () => {
-        state.modalCoords = { lat: state.userLat, lng: state.userLng };
-        if (modalCoordsLabel) modalCoordsLabel.textContent = `Lat: ${state.userLat.toFixed(4)}, Lng: ${state.userLng.toFixed(4)}`;
-        if (createModal) createModal.classList.remove('hidden');
-      });
+      btnOpenCreate.addEventListener('click', openCreateModalGuarded);
     }
+
+    // Auth Controls (Link navigates to /login split-screen page; modal stays as fallback)
+    btnCloseAuth?.addEventListener('click', closeAuthModal);
+    authModal?.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
+    tabLogin?.addEventListener('click', () => switchAuthTab('login'));
+    tabRegister?.addEventListener('click', () => switchAuthTab('register'));
+
+    // Toggle password visibility buttons
+    document.querySelectorAll('.toggle-pw').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById(btn.getAttribute('data-target'));
+        if (!inp) return;
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+      });
+    });
+
+    regPassword?.addEventListener('input', (e) => updatePasswordMeter(e.target.value));
+
+    // User profile dropdown
+    btnUserMenu?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userDropdown?.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => userDropdown?.classList.add('hidden'));
+
+    btnOpenAccount?.addEventListener('click', () => {
+      userDropdown?.classList.add('hidden');
+      cpwError?.classList.add('hidden');
+      accountModal?.classList.remove('hidden');
+      loadSessionsModal();
+    });
+    btnOpenAdmin?.addEventListener('click', () => {
+      userDropdown?.classList.add('hidden');
+      adminModal?.classList.remove('hidden');
+      loadAdminModeration();
+    });
+    btnCloseAdmin?.addEventListener('click', () => adminModal?.classList.add('hidden'));
+    adminModal?.addEventListener('click', (e) => { if (e.target === adminModal) adminModal.classList.add('hidden'); });
+    adminTabFlagged?.addEventListener('click', () => {
+      adminTabFlagged.classList.add('bg-amber-600', 'text-white', 'font-bold');
+      adminTabFlagged.classList.remove('text-slate-400', 'font-semibold');
+      adminTabUsers?.classList.remove('bg-amber-600', 'text-white', 'font-bold');
+      adminTabUsers?.classList.add('text-slate-400', 'font-semibold');
+      adminFlaggedView?.classList.remove('hidden');
+      adminUsersView?.classList.add('hidden');
+    });
+    adminTabUsers?.addEventListener('click', () => {
+      adminTabUsers.classList.add('bg-amber-600', 'text-white', 'font-bold');
+      adminTabUsers.classList.remove('text-slate-400', 'font-semibold');
+      adminTabFlagged?.classList.remove('bg-amber-600', 'text-white', 'font-bold');
+      adminTabFlagged?.classList.add('text-slate-400', 'font-semibold');
+      adminUsersView?.classList.remove('hidden');
+      adminFlaggedView?.classList.add('hidden');
+    });
+
+    // Report Modal Submit
+    btnCloseReport?.addEventListener('click', () => reportModal?.classList.add('hidden'));
+    reportModal?.addEventListener('click', (e) => { if (e.target === reportModal) reportModal.classList.add('hidden'); });
+    reportForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = reportEventId?.value;
+      if (!id) return;
+      try {
+        const res = await apiFetch(`${API_BASE}/api/events/${id}/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            reason: reportReason?.value || 'fake_event',
+            details: reportDetails?.value || ''
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || 'Could not submit report.', 'warning');
+          return;
+        }
+        reportModal?.classList.add('hidden');
+        showToast(`🚩 ${data.message}`, data.is_hidden ? 'warning' : 'info');
+        fetchEvents();
+      } catch (_) {
+        showToast('Network error submitting report.', 'warning');
+      }
+    });
+    btnCloseAccount?.addEventListener('click', () => accountModal?.classList.add('hidden'));
+    accountModal?.addEventListener('click', (e) => { if (e.target === accountModal) accountModal.classList.add('hidden'); });
+    btnLogout?.addEventListener('click', () => doLogout(false));
+    btnLogoutAll?.addEventListener('click', () => doLogout(true));
+    btnModalLogoutAll?.addEventListener('click', () => doLogout(true));
+
+    // Login Submit
+    loginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthError('');
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      try {
+        const res = await apiFetch(`${API_BASE}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAuthError(data.detail || 'Sign in failed.');
+          return;
+        }
+        setAuthState(data.user, data.csrf_token);
+        loginForm.reset();
+        closeAuthModal();
+        showToast(`👋 Welcome back, ${data.user.display_name}!`, 'success');
+        await fetchEvents();
+        if (state.pendingAction) {
+          const fn = state.pendingAction;
+          state.pendingAction = null;
+          fn();
+        }
+      } catch (err) {
+        showAuthError('Network error. Please try again.');
+      }
+    });
+
+    // Register Submit
+    registerForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthError('');
+      const display_name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = regPassword.value;
+      try {
+        const res = await apiFetch(`${API_BASE}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ display_name, email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAuthError(data.detail || 'Registration failed.');
+          return;
+        }
+        setAuthState(data.user, data.csrf_token);
+        registerForm.reset();
+        updatePasswordMeter('');
+        closeAuthModal();
+        showToast(`🎉 Account created! Welcome, ${data.user.display_name}.`, 'success');
+        await fetchEvents();
+        if (state.pendingAction) {
+          const fn = state.pendingAction;
+          state.pendingAction = null;
+          fn();
+        }
+      } catch (err) {
+        showAuthError('Network error. Please try again.');
+      }
+    });
+
+    // Change Password Submit
+    changePwForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      cpwError?.classList.add('hidden');
+      const current_password = document.getElementById('cpw-current').value;
+      const new_password = document.getElementById('cpw-new').value;
+      try {
+        const res = await apiFetch(`${API_BASE}/api/auth/change-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ current_password, new_password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (cpwError) {
+            cpwError.textContent = data.detail || 'Could not update password.';
+            cpwError.classList.remove('hidden');
+          }
+          return;
+        }
+        setAuthState(data.user, data.csrf_token);
+        changePwForm.reset();
+        showToast('🔒 Password updated. Other sessions revoked.', 'success');
+        loadSessionsModal();
+      } catch (_) {
+        if (cpwError) {
+          cpwError.textContent = 'Network error. Please try again.';
+          cpwError.classList.remove('hidden');
+        }
+      }
+    });
 
     if (btnCloseModal) {
       btnCloseModal.addEventListener('click', () => {
@@ -635,7 +1276,6 @@
       const title = document.getElementById('event-title').value.trim();
       const locationName = document.getElementById('event-location-name').value.trim();
       const description = document.getElementById('event-description').value.trim();
-      const creatorName = document.getElementById('event-creator').value.trim() || 'Bangalore Neighbor';
       const category = document.querySelector('input[name="modal-category"]:checked')?.value || 'other';
       const startPreset = document.getElementById('event-start-preset').value;
       const durationMinutes = parseInt(document.getElementById('event-duration-preset').value, 10);
@@ -661,7 +1301,6 @@
         title,
         location_name: locationName,
         description,
-        creator_name: creatorName,
         category,
         emoji: CATEGORY_MAP[category]?.emoji || '📍',
         latitude: state.modalCoords ? state.modalCoords.lat : state.userLat,
@@ -671,26 +1310,29 @@
       };
 
       try {
-        const res = await fetch(`${API_BASE}/api/events`, {
+        const res = await apiFetch(`${API_BASE}/api/events`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
 
-        if (!res.ok) throw new Error('Failed to create activity');
+        if (res.status === 401) {
+          createModal.classList.add('hidden');
+          setAuthState(null, null);
+          openAuthModal('login', 'Session expired. Please sign in to publish.');
+          return;
+        }
         const newEvent = await res.json();
+        if (!res.ok) throw new Error(newEvent.detail || 'Failed to create activity');
 
         createModal.classList.add('hidden');
         createEventForm.reset();
         showToast('🚀 Pop-up published to Bengaluru live map!', 'success');
 
-        state.goingEventIds.add(newEvent.id);
-        localStorage.setItem('nearnow_attending', JSON.stringify(Array.from(state.goingEventIds)));
-
         await fetchEvents();
         focusEventOnMap(newEvent.id);
       } catch (err) {
-        showToast('Error publishing activity', 'warning');
+        showToast(err.message || 'Error publishing activity', 'warning');
       }
     });
     }
@@ -727,10 +1369,11 @@
     })[m]);
   }
 
-  // Startup: Default to Indiranagar, Bengaluru immediately
+  // Startup: Default to Indiranagar, Bengaluru immediately & restore auth session
   document.addEventListener('DOMContentLoaded', () => {
     initMap();
     setupListeners();
+    restoreSession();
   });
 
 })();

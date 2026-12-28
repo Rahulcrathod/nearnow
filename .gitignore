@@ -26,6 +26,8 @@ wheels/
 # Data / SQLite
 data/*.db
 data/*.db-journal
+data/*.db-wal
+data/*.db-shm
 
 # IDEs & System
 .vscode/

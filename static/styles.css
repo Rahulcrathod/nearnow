@@ -283,3 +283,54 @@ select option:hover {
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
+
+/* Auth Password Checklist */
+#pw-checklist li.ok {
+  color: #34d399;
+  font-weight: 700;
+}
+
+/* Trust & Verification Badges */
+.trust-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.trust-demo {
+  background: rgba(100, 116, 139, 0.18);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.38);
+  border-style: dashed;
+}
+.trust-verified_live {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+.trust-verified_host {
+  background: rgba(34, 211, 238, 0.16);
+  color: #67e8f9;
+  border-color: rgba(34, 211, 238, 0.42);
+}
+.trust-community {
+  background: rgba(99, 102, 241, 0.14);
+  color: #c7d2fe;
+  border-color: rgba(129, 140, 248, 0.32);
+}
+.trust-flagged {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.trust-hidden {
+  background: rgba(225, 29, 72, 0.22);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.45);
+}

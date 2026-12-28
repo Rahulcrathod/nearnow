@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — NearNow Bengaluru</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-left: #0b1120;
+      --bg-input: #111827;
+      --bg-right: #050a12;
+      --line: rgba(148, 163, 184, 0.16);
+      --line-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.12);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --coral: #fb7185;
+      --danger-bg: rgba(127, 29, 29, 0.38);
+      --danger-line: rgba(248, 113, 113, 0.45);
+      --danger-text: #fecaca;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-right);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= SPLIT SHELL ================= */
+    .split-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(380px, 44%) 1fr;
+    }
+
+    /* ================= LEFT PANEL: AUTH ================= */
+    .auth-panel {
+      background: var(--bg-left);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 32px clamp(28px, 4vw, 60px);
+      position: relative;
+      z-index: 2;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid rgba(34, 211, 238, 0.42);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.025em;
+      line-height: 1;
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      margin-top: 3px;
+    }
+
+    .guest-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: color 0.18s, border-color 0.18s, background 0.18s;
+      white-space: nowrap;
+    }
+
+    .guest-link:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--line);
+    }
+
+    .auth-main {
+      width: 100%;
+      max-width: 400px;
+      margin: 28px auto;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    .auth-title {
+      font-size: clamp(26px, 2.4vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: #ffffff;
+    }
+
+    .auth-desc {
+      margin-top: 8px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* Segmented Tabs */
+    .mode-tabs {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 0.85fr;
+      padding: 4px;
+      border-radius: 12px;
+      background: #070c17;
+      border: 1px solid var(--line);
+      gap: 4px;
+    }
+
+    .mode-tab.admin-tab.active {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
+    }
+
+    .submit-btn.admin-btn {
+      background: var(--amber);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #1c1002;
+    }
+
+    .submit-btn.admin-btn:hover { background: #fbbf24; }
+
+    .mode-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .mode-tab:hover { color: var(--text); }
+
+    .mode-tab.active {
+      background: #172338;
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+
+    .alert-box {
+      margin-top: 16px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-line);
+      color: var(--danger-text);
+      font-size: 12.5px;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .alert-box.show { display: block; }
+
+    .alert-box.notice {
+      background: var(--cyan-soft);
+      border-color: rgba(34, 211, 238, 0.38);
+      color: #cffafe;
+    }
+
+    .auth-form {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .auth-form.hidden { display: none; }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .input-wrap { position: relative; }
+
+    .field input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: #ffffff;
+      outline: none;
+      transition: border-color 0.16s, box-shadow 0.16s, background 0.16s;
+    }
+
+    .field input.has-toggle { padding-right: 60px; }
+
+    .field input::placeholder { color: #52627a; }
+
+    .field input:focus {
+      border-color: var(--cyan);
+      background: #131c2e;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+    }
+
+    .pw-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .pw-toggle:hover { color: var(--cyan); }
+
+    /* Password Strength Segments */
+    .strength-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .strength-seg {
+      height: 3.5px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.18);
+      transition: background 0.2s;
+    }
+
+    .pw-rules {
+      margin-top: 9px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+      list-style: none;
+      font-size: 11px;
+      color: var(--dim);
+    }
+
+    .pw-rules li {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 0.16s;
+    }
+
+    .pw-rules li.ok {
+      color: var(--emerald);
+      font-weight: 600;
+    }
+
+    .submit-btn {
+      margin-top: 6px;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: var(--cyan);
+      color: #04121b;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.18s, opacity 0.18s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .submit-btn:hover { background: #67e8f9; }
+    .submit-btn:active { transform: translateY(1px); }
+    .submit-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .switch-hint {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .switch-hint button {
+      border: 0;
+      background: none;
+      color: var(--cyan);
+      font-weight: 700;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    .switch-hint button:hover { text-decoration: underline; }
+
+    /* Footer security strip */
+    .security-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--dim);
+    }
+
+    .sec-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sec-item svg { width: 13px; height: 13px; color: var(--emerald); }
+
+    /* ================= RIGHT PANEL: UNIQUE LIVE RADAR SHOWCASE ================= */
+    .radar-panel {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 52% 50%, rgba(16, 185, 129, 0.08) 0%, rgba(34, 211, 238, 0.03) 34%, transparent 64%),
+        #050a12;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 32px clamp(28px, 4vw, 56px);
+    }
+
+    /* Architectural Cartographic Grid Background */
+    .radar-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    /* Faint Bengaluru street geometry SVG */
+    .city-contours {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .radar-top {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .radar-copy { max-width: 440px; }
+
+    .radar-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+
+    .radar-headline {
+      font-size: clamp(22px, 2.3vw, 31px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .radar-headline span { color: var(--emerald); }
+
+    /* Hub switcher pills */
+    .hub-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .hub-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--line);
+      padding: 6px 11px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+
+    .hub-chip:hover {
+      color: #ffffff;
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+
+    .hub-chip.active {
+      color: #04121b;
+      background: var(--emerald);
+      border-color: var(--emerald);
+      font-weight: 600;
+    }
+
+    /* Center Interactive Radar Scope */
+    .radar-stage {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      min-height: 360px;
+      margin: 12px 0;
+    }
+
+    .radar-scope {
+      position: relative;
+      width: min(460px, 76vw, 56vh);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.05) 0%, rgba(5, 10, 18, 0.55) 75%);
+    }
+
+    /* Range rings */
+    .ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1px dashed rgba(34, 211, 238, 0.20);
+      pointer-events: none;
+    }
+    .ring-1 { width: 34%; height: 34%; }
+    .ring-2 { width: 67%; height: 67%; }
+    .ring-3 { width: 100%; height: 100%; border-style: solid; border-color: rgba(34, 211, 238, 0.24); }
+
+    .ring-label {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: rgba(148, 163, 184, 0.72);
+      background: #050a12;
+      padding: 0 4px;
+      pointer-events: none;
+    }
+    .rl-1 { top: calc(50% - 17% - 7px); }
+    .rl-2 { top: calc(50% - 33.5% - 7px); }
+    .rl-3 { top: -18px; color: var(--cyan); }
+
+    /* Crosshairs */
+    .axis-h, .axis-v {
+      position: absolute;
+      background: rgba(148, 163, 184, 0.12);
+      pointer-events: none;
+    }
+    .axis-h { left: 0; right: 0; top: 50%; height: 1px; }
+    .axis-v { top: 0; bottom: 0; left: 50%; width: 1px; }
+
+    /* Rotating radar sweep cone */
+    .radar-sweep {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        rgba(16, 185, 129, 0.22) 0deg,
+        rgba(34, 211, 238, 0.08) 28deg,
+        transparent 68deg,
+        transparent 360deg
+      );
+      animation: radar-spin 7s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes radar-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .radar-sweep, .center-ping { animation: none; }
+    }
+
+    /* Center Discovery Beacon */
+    .center-beacon {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.2);
+      z-index: 5;
+    }
+
+    .center-ping {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 1.5px solid var(--cyan);
+      opacity: 0;
+      animation: ping-out 2.8s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes ping-out {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.75; }
+      100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+    }
+
+    /* Event Blips on Radar */
+    .blip {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 6;
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      padding: 6px;
+      display: grid;
+      place-items: center;
+    }
+
+    .blip-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #050a12;
+      transition: transform 0.16s ease;
+    }
+
+    .blip:hover,
+    .blip.active {
+      z-index: 20;
+    }
+
+    .blip:hover .blip-dot,
+    .blip.active .blip-dot {
+      transform: scale(1.55);
+      border-color: #ffffff;
+    }
+
+    .blip-tag {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: #e2e8f0;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      padding: 3px 7px;
+      border-radius: 5px;
+      pointer-events: none;
+      opacity: 0.88;
+      transition: opacity 0.16s, border-color 0.16s;
+    }
+
+    .blip:hover .blip-tag,
+    .blip.active .blip-tag {
+      opacity: 1;
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .blip.flip .blip-tag {
+      left: auto;
+      right: 16px;
+    }
+
+    /* Focused Live Event Card Overlay */
+    .focus-card {
+      position: relative;
+      z-index: 3;
+      background: rgba(11, 17, 32, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 18px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .focus-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--emerald);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .focus-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.015em;
+    }
+
+    .focus-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .focus-dist {
+      font-family: var(--font-mono);
+      text-align: right;
+    }
+
+    .focus-dist strong {
+      display: block;
+      font-size: 20px;
+      color: var(--cyan);
+      line-height: 1.05;
+    }
+
+    .focus-dist span {
+      font-size: 10px;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Bottom Telemetry Bar */
+    .telemetry-bar {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      gap: 12px;
+      font-family: var(--font-mono);
+    }
+
+    .tel-item small {
+      display: block;
+      font-size: 9.5px;
+      color: var(--dim);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .tel-item span {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Compass letters */
+    .compass {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: rgba(148, 163, 184, 0.55);
+      pointer-events: none;
+    }
+    .c-n { top: 10px; left: 50%; transform: translateX(-50%); }
+    .c-s { bottom: 10px; left: 50%; transform: translateX(-50%); }
+    .c-w { left: 10px; top: 50%; transform: translateY(-50%); }
+    .c-e { right: 10px; top: 50%; transform: translateY(-50%); }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .split-shell { grid-template-columns: 1fr; }
+      .auth-panel { border-right: 0; border-bottom: 1px solid var(--line); min-height: auto; }
+      .radar-panel { padding: 28px 22px; }
+      .radar-stage { min-height: 310px; }
+      .telemetry-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="split-shell">
+
+    <!-- ==================== LEFT SIDE: SIGN IN / SIGN UP ==================== -->
+    <section class="auth-panel" aria-label="Authentication">
+      <header class="brand-row">
+        <a href="/" class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" stroke="#22d3ee" stroke-width="1.6" stroke-dasharray="3 2.5"/>
+              <circle cx="12" cy="12" r="4.5" stroke="#10b981" stroke-width="1.8"/>
+              <circle cx="12" cy="12" r="1.8" fill="#ffffff"/>
+              <line x1="12" y1="12" x2="18" y2="6" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>
+            <span class="brand-name" style="display:block;">NearNow</span>
+            <span class="brand-sub" style="display:block;">BENGALURU RADAR</span>
+          </span>
+        </a>
+        <span class="guest-link" style="cursor:default;color:var(--emerald);border-color:rgba(16,185,129,0.28);background:rgba(16,185,129,0.08);">● LIVE · BENGALURU</span>
+      </header>
+
+      <div class="auth-main">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> Verified Access</span>
+        <h1 class="auth-title" id="auth-heading">Welcome back</h1>
+        <p class="auth-desc" id="auth-subtitle">Sign in to post live pop-ups, manage your activities, and reserve spots with verified RSVPs.</p>
+
+        <div class="mode-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" role="tab" id="tab-login" class="mode-tab active" aria-selected="true">Sign In</button>
+          <button type="button" role="tab" id="tab-register" class="mode-tab" aria-selected="false">Create Account</button>
+          <button type="button" role="tab" id="tab-admin" class="mode-tab admin-tab" aria-selected="false">Admin</button>
+        </div>
+
+        <div id="auth-alert" class="alert-box" role="alert"></div>
+
+        <!-- SIGN IN FORM -->
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="field">
+            <label for="login-email">Email address</label>
+            <input type="email" id="login-email" autocomplete="email" placeholder="name@domain.com" required />
+          </div>
+
+          <div class="field">
+            <label for="login-password">Password</label>
+            <div class="input-wrap">
+              <input type="password" id="login-password" class="has-toggle" autocomplete="current-password" placeholder="Enter your password" required />
+              <button type="button" class="pw-toggle" data-target="login-password">SHOW</button>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-login" class="submit-btn">Sign in to NearNow →</button>
+
+          <p class="switch-hint">New to NearNow? <button type="button" id="go-register">Create an account</button></p>
+        </form>
+
+        <!-- SIGN UP FORM -->
+        <form id="register-form" class="auth-form hidden" novalidate>
+          <div class="field">
+            <label for="reg-name">Display name</label>
+            <input type="text" id="reg-name" minlength="2" maxlength="60" autocomplete="name" placeholder="Rahul Rathod" required />
+          </div>
+
+          <div class="field">
+            <label for="reg-email">Email address</label>
+            <input type="email" id="reg-email" autocomplete="email" placeholder="name@domain.com" required />
+          </div>
+
+          <div class="field">
+            <label for="reg-password">
+              <span>Password</span>
+              <span id="strength-label" style="font-family:var(--font-mono);font-size:10px;color:var(--dim);">MIN 10 CHARS</span>
+            </label>
+            <div class="input-wrap">
+              <input type="password" id="reg-password" class="has-toggle" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Create a strong password" required />
+              <button type="button" class="pw-toggle" data-target="reg-password">SHOW</button>
+            </div>
+            <div class="strength-row" aria-hidden="true">
+              <div class="strength-seg"></div>
+              <div class="strength-seg"></div>
+              <div class="strength-seg"></div>
+              <div class="strength-seg"></div>
+              <div class="strength-seg"></div>
+            </div>
+            <ul class="pw-rules" id="pw-rules">
+              <li data-rule="len">○ 10+ characters</li>
+              <li data-rule="upper">○ Uppercase (A–Z)</li>
+              <li data-rule="lower">○ Lowercase (a–z)</li>
+              <li data-rule="digit">○ Number (0–9)</li>
+              <li data-rule="sym">○ Special symbol</li>
+            </ul>
+          </div>
+
+          <button type="submit" id="btn-register" class="submit-btn">Create secure account →</button>
+
+          <p class="switch-hint">Already have an account? <button type="button" id="go-login">Sign in</button></p>
+        </form>
+      </div>
+
+      <footer class="security-footer">
+        <span class="sec-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          scrypt KDF
+        </span>
+        <span class="sec-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          HttpOnly sessions
+        </span>
+        <span class="sec-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+          CSRF &amp; lockout
+        </span>
+      </footer>
+    </section>
+
+    <!-- ==================== RIGHT SIDE: UNIQUE LIVE CITY RADAR ==================== -->
+    <section class="radar-panel" aria-label="NearNow Live Bengaluru Radar Showcase">
+      <div class="radar-grid-bg"></div>
+
+      <!-- Subtle architectural road contour motif -->
+      <svg class="city-contours" viewBox="0 0 900 800" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+        <path d="M-20,210 C180,190 260,310 470,290 C650,272 740,170 940,190" stroke="#334155" stroke-width="1.3"/>
+        <path d="M-20,560 C160,520 310,600 500,520 C670,450 760,510 940,465" stroke="#334155" stroke-width="1.1"/>
+        <path d="M230,-10 C250,180 190,330 270,510 C320,625 290,710 310,820" stroke="#334155" stroke-width="1.1"/>
+        <path d="M650,-10 C610,160 690,290 620,470 C570,600 610,700 590,820" stroke="#334155" stroke-width="1.2"/>
+        <path d="M80,740 L310,590 L470,460 L670,380 L880,250" stroke="#1e293b" stroke-width="2" stroke-dasharray="6 8"/>
+        <circle cx="450" cy="400" r="300" stroke="#1e293b" stroke-width="1"/>
+        <circle cx="450" cy="400" r="410" stroke="#0f172a" stroke-width="1"/>
+      </svg>
+
+      <!-- Top Copy -->
+      <div class="radar-top">
+        <div class="radar-copy">
+          <div class="radar-kicker">EPHEMERAL DISCOVERY ENGINE</div>
+          <h2 class="radar-headline">See what’s alive in your radius <span>before it ends.</span></h2>
+        </div>
+      </div>
+
+      <!-- Center Live Radar Scope -->
+      <div class="radar-stage">
+        <div class="radar-scope" id="radar-scope">
+          <div class="axis-h"></div>
+          <div class="axis-v"></div>
+          <div class="ring ring-1"></div>
+          <div class="ring ring-2"></div>
+          <div class="ring ring-3"></div>
+          <span class="ring-label rl-1">1.5 km</span>
+          <span class="ring-label rl-2">3.0 km</span>
+          <span class="ring-label rl-3">5.0 km</span>
+          <span class="compass c-n">N</span>
+          <span class="compass c-s">S</span>
+          <span class="compass c-w">W</span>
+          <span class="compass c-e">E</span>
+          <div class="radar-sweep"></div>
+          <div class="center-ping"></div>
+          <div class="center-beacon" title="Discovery Center"></div>
+          <!-- Dynamic live blips injected here -->
+          <div id="radar-blips"></div>
+        </div>
+      </div>
+
+      <!-- Selected Event Spotlight + Telemetry -->
+      <div>
+        <div class="focus-card" id="focus-card">
+          <div>
+            <div class="focus-meta" id="focus-meta">LIVE SIGNAL</div>
+            <div class="focus-title" id="focus-title">Scanning nearby pop-up activities…</div>
+            <div class="focus-sub" id="focus-sub">Hover or click any radar blip to inspect details</div>
+          </div>
+          <div class="focus-dist">
+            <strong id="focus-dist-val">—</strong>
+            <span>km away</span>
+          </div>
+        </div>
+
+        <div class="telemetry-bar">
+          <div class="tel-item">
+            <small>Radius</small>
+            <span id="tel-hub">5.0 km</span>
+          </div>
+          <div class="tel-item">
+            <small>Coordinates</small>
+            <span id="tel-coords">12.9784°N, 77.6408°E</span>
+          </div>
+          <div class="tel-item">
+            <small>In 5 km Sweep</small>
+            <span id="tel-count">— signals</span>
+          </div>
+          <div class="tel-item">
+            <small>Engine</small>
+            <span>Haversine • OSM</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const HUBS = {
+        indiranagar: { name: 'Indiranagar', lat: 12.9784, lng: 77.6408 },
+        koramangala: { name: 'Koramangala', lat: 12.9352, lng: 77.6245 },
+        mg_road:     { name: 'Church Street', lat: 12.9756, lng: 77.6066 },
+        hsr_layout:  { name: 'HSR Layout', lat: 12.9121, lng: 77.6446 }
+      };
+
+      const CAT_COLOR = {
+        live_music: '#fb7185',
+        sports:     '#10b981',
+        market:     '#f59e0b',
+        exhibition: '#a78bfa',
+        college:    '#38bdf8',
+        food:       '#f97316',
+        community:  '#2dd4bf',
+        other:      '#22d3ee'
+      };
+
+      const FALLBACK_BLIPS = [
+        { title: 'Rooftop Acoustic Jam', location_name: '12th Main Courtyard', category: 'live_music', distance_km: 1.1, time_badge: 'LIVE NOW', lat: 12.9834, lng: 77.6318 },
+        { title: '7v7 Turf Football Pickup', location_name: 'Indiranagar Turf', category: 'sports', distance_km: 1.9, time_badge: 'STARTS IN 25M', lat: 12.9674, lng: 77.6498 },
+        { title: 'Weekend Thrift & Flea', location_name: '100ft Rd Walkway', category: 'market', distance_km: 2.3, time_badge: 'LIVE NOW', lat: 12.9714, lng: 77.6218 },
+        { title: 'Open-Air Street Art', location_name: 'Underpass Gallery', category: 'exhibition', distance_km: 2.8, time_badge: 'TODAY', lat: 12.9924, lng: 77.6548 },
+        { title: 'Bao & Food Truck Crawl', location_name: 'Food Strip Hub', category: 'food', distance_km: 3.4, time_badge: 'LIVE NOW', lat: 12.9584, lng: 77.6338 },
+        { title: 'Campus Drone Demo', location_name: 'Tech Deck Lawn', category: 'college', distance_km: 3.9, time_badge: 'TODAY', lat: 12.9964, lng: 77.6198 }
+      ];
+
+      // Safe relative redirect helper (prevents open redirect attacks)
+      function getSafeNextUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const raw = params.get('next') || '/app';
+        if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return '/app';
+        return raw;
+      }
+
+      // Redirect immediately to main app if already authenticated
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then(r => { if (r.ok) window.location.replace(getSafeNextUrl()); })
+        .catch(() => {});
+
+      // Tab switching
+      const tabLogin = document.getElementById('tab-login');
+      const tabRegister = document.getElementById('tab-register');
+      const tabAdmin = document.getElementById('tab-admin');
+      const btnLogin = document.getElementById('btn-login');
+      const loginForm = document.getElementById('login-form');
+      const registerForm = document.getElementById('register-form');
+      const authHeading = document.getElementById('auth-heading');
+      const authSubtitle = document.getElementById('auth-subtitle');
+      const authAlert = document.getElementById('auth-alert');
+      let currentMode = 'login';
+
+      function showAlert(msg, isNotice) {
+        if (!msg) {
+          authAlert.className = 'alert-box';
+          authAlert.textContent = '';
+          return;
+        }
+        authAlert.textContent = msg;
+        authAlert.className = isNotice ? 'alert-box show notice' : 'alert-box show';
+      }
+
+      function setMode(mode) {
+        showAlert('');
+        currentMode = mode;
+        const isReg = mode === 'register';
+        const isAdm = mode === 'admin';
+        tabLogin.classList.toggle('active', mode === 'login');
+        tabRegister.classList.toggle('active', isReg);
+        tabAdmin.classList.toggle('active', isAdm);
+        tabLogin.setAttribute('aria-selected', String(mode === 'login'));
+        tabRegister.setAttribute('aria-selected', String(isReg));
+        tabAdmin.setAttribute('aria-selected', String(isAdm));
+        loginForm.classList.toggle('hidden', isReg);
+        registerForm.classList.toggle('hidden', !isReg);
+        btnLogin.classList.toggle('admin-btn', isAdm);
+        btnLogin.textContent = isAdm ? 'Sign in as Admin →' : 'Sign in to NearNow →';
+        if (isReg) {
+          authHeading.textContent = 'Join the radar';
+          authSubtitle.textContent = 'Create an account to publish pop-ups, verify RSVPs, and manage active devices.';
+        } else if (isAdm) {
+          authHeading.textContent = 'Admin Access';
+          authSubtitle.textContent = 'Authorized moderators only. Sign in with your administrator email and password.';
+        } else {
+          authHeading.textContent = 'Welcome back';
+          authSubtitle.textContent = 'Sign in to post live pop-ups, manage your activities, and reserve spots with verified RSVPs.';
+        }
+      }
+
+      tabLogin.addEventListener('click', () => setMode('login'));
+      tabRegister.addEventListener('click', () => setMode('register'));
+      tabAdmin.addEventListener('click', () => setMode('admin'));
+      document.getElementById('go-register').addEventListener('click', () => setMode('register'));
+      document.getElementById('go-login').addEventListener('click', () => setMode('login'));
+
+      // Honour initial ?mode=register|admin and optional ?reason=...
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('mode') === 'register') setMode('register');
+      if (urlParams.get('mode') === 'admin') setMode('admin');
+      if (urlParams.get('reason') === 'post') showAlert('Sign in to publish a live pop-up activity on the map.', true);
+      if (urlParams.get('reason') === 'rsvp') showAlert('Sign in to RSVP and reserve your spot.', true);
+
+      // Show/hide password toggles
+      document.querySelectorAll('.pw-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById(btn.getAttribute('data-target'));
+          if (!inp) return;
+          const show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          btn.textContent = show ? 'HIDE' : 'SHOW';
+        });
+      });
+
+      // Live password strength meter
+      const regPw = document.getElementById('reg-password');
+      const segs = Array.from(document.querySelectorAll('.strength-seg'));
+      const strengthLabel = document.getElementById('strength-label');
+      const pwRules = document.getElementById('pw-rules');
+
+      regPw.addEventListener('input', () => {
+        const pw = regPw.value;
+        const checks = {
+          len: pw.length >= 10,
+          upper: /[A-Z]/.test(pw),
+          lower: /[a-z]/.test(pw),
+          digit: /\d/.test(pw),
+          sym: /[^A-Za-z0-9\s]/.test(pw)
+        };
+        let score = 0;
+        Object.entries(checks).forEach(([k, ok]) => {
+          if (ok) score++;
+          const li = pwRules.querySelector('[data-rule="' + k + '"]');
+          if (li) {
+            li.classList.toggle('ok', ok);
+            li.textContent = (ok ? '✓ ' : '○ ') + li.textContent.slice(2);
+          }
+        });
+        const color = score <= 2 ? '#fb7185' : score <= 4 ? '#f59e0b' : '#10b981';
+        segs.forEach((s, idx) => {
+          s.style.background = idx < score ? color : 'rgba(148,163,184,0.18)';
+        });
+        const labels = ['MIN 10 CHARS', 'WEAK', 'FAIR', 'GOOD', 'ALMOST', 'STRONG'];
+        strengthLabel.textContent = pw.length ? labels[score] : labels[0];
+        strengthLabel.style.color = pw.length ? color : 'var(--dim)';
+      });
+
+      // Sign In Submit
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showAlert('');
+        const btn = document.getElementById('btn-login');
+        btn.disabled = true;
+        btn.textContent = 'Verifying…';
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: document.getElementById('login-email').value.trim(),
+              password: document.getElementById('login-password').value
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showAlert(data.detail || 'Invalid email or password.');
+            return;
+          }
+          if (currentMode === 'admin') {
+            if (!data.user || data.user.role !== 'admin') {
+              await fetch('/api/auth/logout', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-CSRF-Token': data.csrf_token || '' }
+              }).catch(() => {});
+              showAlert('This account does not have administrator privileges.');
+              return;
+            }
+            window.location.replace('/app?admin=1');
+            return;
+          }
+          window.location.replace(getSafeNextUrl());
+        } catch (_) {
+          showAlert('Cannot reach server. Please ensure NearNow is running.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = currentMode === 'admin' ? 'Sign in as Admin →' : 'Sign in to NearNow →';
+        }
+      });
+
+      // Register Submit
+      registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showAlert('');
+        const btn = document.getElementById('btn-register');
+        btn.disabled = true;
+        btn.textContent = 'Creating account…';
+        try {
+          const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              display_name: document.getElementById('reg-name').value.trim(),
+              email: document.getElementById('reg-email').value.trim(),
+              password: regPw.value
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showAlert(data.detail || 'Could not create account.');
+            return;
+          }
+          window.location.replace(getSafeNextUrl());
+        } catch (_) {
+          showAlert('Cannot reach server. Please ensure NearNow is running.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Create secure account →';
+        }
+      });
+
+      // ================= LIVE RADAR VISUAL =================
+      const blipsLayer = document.getElementById('radar-blips');
+      const focusMeta = document.getElementById('focus-meta');
+      const focusTitle = document.getElementById('focus-title');
+      const focusSub = document.getElementById('focus-sub');
+      const focusDistVal = document.getElementById('focus-dist-val');
+      const telHub = document.getElementById('tel-hub');
+      const telCoords = document.getElementById('tel-coords');
+      const telCount = document.getElementById('tel-count');
+
+      function setFocus(evt) {
+        const badge = (evt.time_badge || 'ACTIVE').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim().toUpperCase();
+        focusMeta.textContent = badge || 'LIVE SIGNAL';
+        focusTitle.textContent = evt.title;
+        focusSub.textContent = evt.location_name + (evt.attendees ? '  ·  ' + evt.attendees + ' going' : '');
+        focusDistVal.textContent = Number(evt.distance_km || 0).toFixed(2);
+      }
+
+      function renderBlips(events, hub) {
+        blipsLayer.innerHTML = '';
+        const list = events.slice(0, 5);
+        // Clean, collision-free orbital angles (spread evenly around the scope while preserving real feel)
+        const slots = [
+          { ang: -0.62, r: 0.44 },   // upper-right
+          { ang: -2.42, r: 0.56 },   // upper-left
+          { ang:  0.48, r: 0.72 },   // lower-right
+          { ang:  2.35, r: 0.76 },   // lower-left
+          { ang:  1.42, r: 0.86 },   // bottom
+        ];
+
+        list.forEach((evt, idx) => {
+          const slot = slots[idx % slots.length];
+          // Blend distance softly into radius so closer events stay closer to center
+          const distNorm = Math.min(0.88, Math.max(0.32, (Number(evt.distance_km || 1.5) / 5.0) * 0.85 + 0.25));
+          const r = idx === 0 ? Math.min(0.46, distNorm) : Math.max(slot.r, Math.min(0.88, distNorm));
+          const nx = Math.cos(slot.ang) * r;
+          const ny = Math.sin(slot.ang) * r;
+
+          const px = 50 + nx * 46;
+          const py = 50 + ny * 46;
+          const col = CAT_COLOR[evt.category] || '#22d3ee';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'blip' + (nx > 0.15 ? ' flip' : '') + (idx === 0 ? ' active' : '');
+          btn.style.left = px + '%';
+          btn.style.top = py + '%';
+          btn.setAttribute('aria-label', evt.title);
+
+          const dot = document.createElement('span');
+          dot.className = 'blip-dot';
+          dot.style.background = col;
+          dot.style.boxShadow = '0 0 12px ' + col;
+
+          const tag = document.createElement('span');
+          tag.className = 'blip-tag';
+          tag.textContent = evt.title.length > 18 ? evt.title.slice(0, 17) + '…' : evt.title;
+
+          btn.appendChild(dot);
+          btn.appendChild(tag);
+
+          const activate = () => {
+            blipsLayer.querySelectorAll('.blip').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            setFocus(evt, hub.name);
+          };
+          btn.addEventListener('mouseenter', activate);
+          btn.addEventListener('focus', activate);
+          btn.addEventListener('click', activate);
+          blipsLayer.appendChild(btn);
+        });
+
+        if (list.length) setFocus(list[0], hub.name);
+      }
+
+      async function loadHub(hubKey) {
+        const hub = HUBS[hubKey] || HUBS.indiranagar;
+        telHub.textContent = '5.0 km';
+        telCoords.textContent = hub.lat.toFixed(4) + '°N, ' + hub.lng.toFixed(4) + '°E';
+        try {
+          const res = await fetch('/api/events?lat=' + hub.lat + '&lng=' + hub.lng + '&radius_km=5&category=all&time_filter=all');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const events = (data.events && data.events.length) ? data.events : FALLBACK_BLIPS;
+          telCount.textContent = (data.count || events.length) + ' signals';
+          renderBlips(events, hub);
+        } catch (_) {
+          telCount.textContent = FALLBACK_BLIPS.length + ' preview';
+          renderBlips(FALLBACK_BLIPS.map(b => ({
+            ...b,
+            latitude: hub.lat + (b.lat - 12.9784),
+            longitude: hub.lng + (b.lng - 77.6408)
+          })), hub);
+        }
+      }
+
+      loadHub('indiranagar');
+    })();
+  </script>
+</body>
+</html>

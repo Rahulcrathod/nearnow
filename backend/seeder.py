@@ -133,8 +133,8 @@ def seed_events_around(center_lat: float, center_lon: float, count: int = 10):
         
         cursor.execute("""
             INSERT OR REPLACE INTO events 
-            (id, title, description, category, emoji, latitude, longitude, location_name, starts_at, ends_at, attendees, creator_name, tags, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (id, title, description, category, emoji, latitude, longitude, location_name, starts_at, ends_at, attendees, creator_name, tags, is_demo, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
         """, (
             event_id,
             title,
