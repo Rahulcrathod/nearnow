@@ -491,6 +491,15 @@ def verify_same_origin(request: Request) -> None:
     allowed = {o.strip().rstrip("/") for o in allowed_env.split(",") if o.strip()}
     host_origin = f"{request.url.scheme}://{request.url.netloc}".rstrip("/")
     allowed.add(host_origin)
+    # Honor TLS-terminating reverse proxy headers (e.g., Render / Railway)
+    fwd_proto = request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower()
+    fwd_host = request.headers.get("X-Forwarded-Host", "").split(",")[0].strip()
+    if fwd_proto in ("http", "https"):
+        allowed.add(f"{fwd_proto}://{request.url.netloc}".rstrip("/"))
+        if fwd_host:
+            allowed.add(f"{fwd_proto}://{fwd_host}".rstrip("/"))
+    elif fwd_host:
+        allowed.add(f"{request.url.scheme}://{fwd_host}".rstrip("/"))
     # Allow localhost variants during local dev
     if request.url.hostname in ("127.0.0.1", "localhost"):
         port = request.url.port

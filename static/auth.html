@@ -1126,6 +1126,31 @@
         strengthLabel.style.color = pw.length ? color : 'var(--dim)';
       });
 
+      // Safe JSON reader so non-JSON errors (e.g. Render 502/503 cold start) show real status
+      async function readResponsePayload(res) {
+        const text = await res.text();
+        if (!text) return null;
+        try {
+          return JSON.parse(text);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function formatHttpError(res, data, fallback) {
+        if (data && data.detail) return data.detail;
+        if (res.status === 502 || res.status === 503 || res.status === 504) {
+          return 'Server is waking up or redeploying (HTTP ' + res.status + '). Please wait a few seconds and try again.';
+        }
+        if (res.status >= 500) {
+          return 'Server error (HTTP ' + res.status + '). Please try again in a moment.';
+        }
+        if (res.status === 403) {
+          return 'Request rejected by security check (HTTP 403). Please refresh the page and try again.';
+        }
+        return fallback + ' (HTTP ' + res.status + ').';
+      }
+
       // Sign In Submit
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1143,13 +1168,17 @@
               password: document.getElementById('login-password').value
             })
           });
-          const data = await res.json();
+          const data = await readResponsePayload(res);
           if (!res.ok) {
-            showAlert(data.detail || 'Invalid email or password.');
+            showAlert(formatHttpError(res, data, 'Invalid email or password'));
+            return;
+          }
+          if (!data || !data.user) {
+            showAlert('Unexpected server response. Please refresh and try again.');
             return;
           }
           if (currentMode === 'admin') {
-            if (!data.user || data.user.role !== 'admin') {
+            if (data.user.role !== 'admin') {
               await fetch('/api/auth/logout', {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -1162,8 +1191,8 @@
             return;
           }
           window.location.replace(getSafeNextUrl());
-        } catch (_) {
-          showAlert('Cannot reach server. Please ensure NearNow is running.');
+        } catch (err) {
+          showAlert('Cannot reach server (network error). If hosted on Render, wait a few seconds and retry.');
         } finally {
           btn.disabled = false;
           btn.textContent = currentMode === 'admin' ? 'Sign in as Admin →' : 'Sign in to NearNow →';
@@ -1188,14 +1217,18 @@
               password: regPw.value
             })
           });
-          const data = await res.json();
+          const data = await readResponsePayload(res);
           if (!res.ok) {
-            showAlert(data.detail || 'Could not create account.');
+            showAlert(formatHttpError(res, data, 'Could not create account'));
+            return;
+          }
+          if (!data || !data.user) {
+            showAlert('Unexpected server response. Please refresh and try again.');
             return;
           }
           window.location.replace(getSafeNextUrl());
-        } catch (_) {
-          showAlert('Cannot reach server. Please ensure NearNow is running.');
+        } catch (err) {
+          showAlert('Cannot reach server (network error). If hosted on Render, wait a few seconds and retry.');
         } finally {
           btn.disabled = false;
           btn.textContent = 'Create secure account →';

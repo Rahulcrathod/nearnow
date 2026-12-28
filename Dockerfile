@@ -24,4 +24,4 @@ RUN mkdir -p /app/data
 EXPOSE 8000
 
 # Run with uvicorn bound to 0.0.0.0 and dynamic port
-CMD ["sh", "-c", "uvicorn backend.app:app --host 0.0.0.0 --port ${PORT}"]
+CMD ["sh", "-c", "uvicorn backend.app:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]
